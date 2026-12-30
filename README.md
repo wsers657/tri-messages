@@ -1,9 +1,17 @@
 # Tri de messages
 
-- `index.html` : la page, à héberger sur GitHub Pages ou n'importe quel site.
-- `worker/` : la fonction Cloudflare qui garde la clé OpenAI et exécute les agents.
+- `index.html` : la page. Elle appelle OpenAI directement avec la clé que tu saisis. Elle n'a besoin d'aucun serveur.
+- `worker/` : facultatif, non utilisé par la page actuelle.
 
-## Mise en ligne
+## Utilisation
+
+Ouvre la page, colle ta clé OpenAI, écris un message et clique sur « Exécuter ». La clé n'est ni enregistrée ni envoyée ailleurs qu'à OpenAI. Ne l'écris jamais dans un fichier du dépôt.
+
+Pour ton propre site, dépose le même `index.html`.
+
+## Variante avec serveur (facultative)
+
+Pour que des visiteurs testent sans clé, il faut un serveur qui garde la tienne. La page actuelle devrait alors être adaptée pour l'appeler.
 
 1. **GitHub** : crée un dépôt et envoie tout le contenu de ce dossier (« Add file » > « Upload files »).
 2. **Adresses autorisées** : dans `worker/wrangler.jsonc`, `ALLOWED_ORIGINS` contient `https://wsers657.github.io`. Ajoute l'adresse de ton site après une virgule si tu y déposes aussi `index.html`.
