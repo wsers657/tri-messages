@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tri de messages</title>
+<meta name="description" content="Un message client est trié par un agent IA, puis un second agent rédige la réponse.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f1f1f4,#141419);--dot:light-dark(#c4c4cf,#34343e);--nd:light-dark(#fff,#25252d);
+--ln:light-dark(#c9c9d4,#4b4b57);--ed:light-dark(#8d8d9b,#7c7c8a);--ink:light-dark(#1e1e25,#ececf1);
+--mu:light-dark(#62626f,#a9a9b6);--acc:light-dark(#d23a25,#ff7a66);--ok:light-dark(#17803f,#3dcf7f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;background:var(--bg) radial-gradient(circle,var(--dot) 1.2px,transparent 1.5px) 0 0/22px 22px}
+main{max-width:1000px;margin:auto;padding:20px 16px 48px}
+.scroll{overflow-x:auto}
+svg{display:block;width:100%;min-width:640px;height:auto;font:600 15px Inter,system-ui,sans-serif}
+svg text{fill:var(--ink);text-anchor:middle}
+svg .s{fill:var(--mu);font-weight:400;font-size:13px}
+.shape{fill:var(--nd);stroke:var(--ln);stroke-width:2;stroke-linejoin:round}
+.edge{fill:none;stroke:var(--ed);stroke-width:2;marker-end:url(#a)}
+.run .shape{stroke:var(--acc);stroke-width:4;animation:p 1s infinite}
+.ok .shape{stroke:var(--ok);stroke-width:3}
+.err .shape{stroke:var(--acc);stroke-width:4;stroke-dasharray:6 5}
+.edge.ok{stroke:var(--ok);stroke-width:3}
+.skip{opacity:.35}
+@keyframes p{50%{stroke-opacity:.35}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+label{display:block;font-weight:600;margin:12px 0 6px}
+textarea,.out{width:100%;background:var(--nd);color:var(--ink);border:2px solid var(--ln);border-radius:12px;padding:14px;font:inherit}
+textarea{display:block;min-height:110px;resize:vertical}
+button{font:inherit;font-weight:600;min-height:46px;padding:0 20px;border-radius:10px;cursor:pointer;border:2px solid var(--ln);background:var(--nd);color:var(--ink)}
+#go{margin-top:12px;background:#d23a25;border-color:#d23a25;color:#fff}
+button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#status{margin:12px 0;color:var(--mu)}#status.bad{color:var(--acc)}
+.out{margin-top:12px}.out b{display:block}.out p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.out button{margin-top:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="scroll">
+<svg viewBox="0 0 960 330" role="img" aria-label="Message, puis agent de tri, puis condition Urgent : oui vers l'agent urgence, non vers l'agent réponse">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto"><path d="M0 1 9 5 0 9z" fill="context-stroke"/></marker></defs>
+  <path class="edge" id="e1" d="M170 165H258"/>
+  <path class="edge" id="e2" d="M430 165H508"/>
+  <path class="edge" id="e3" d="M570 105C570 70 640 70 728 70"/>
+  <path class="edge" id="e4" d="M570 225C570 260 640 260 728 260"/>
+  <text class="s" x="548" y="92">oui</text><text class="s" x="548" y="248">non</text>
+  <g id="n1"><rect class="shape" x="20" y="120" width="150" height="90" rx="14"/><text x="95" y="162">Message</text><text class="s" x="95" y="184">Déclencheur</text></g>
+  <g id="n2"><rect class="shape" x="260" y="120" width="170" height="90" rx="14"/><text x="345" y="162">Agent de tri</text><text class="s" x="345" y="184">IA</text></g>
+  <g id="n3"><path class="shape" d="M570 105 630 165 570 225 510 165z"/><text x="570" y="170">Urgent ?</text></g>
+  <g id="n4"><rect class="shape" x="730" y="25" width="210" height="90" rx="14"/><text x="835" y="67">Agent urgence</text><text class="s" x="835" y="89">IA, réponse prioritaire</text></g>
+  <g id="n5"><rect class="shape" x="730" y="215" width="210" height="90" rx="14"/><text x="835" y="257">Agent réponse</text><text class="s" x="835" y="279">IA, réponse normale</text></g>
+</svg>
+</div>
+
+<label for="msg">Message reçu</label>
+<textarea id="msg" maxlength="6000">Bonjour, notre boutique en ligne est en panne depuis ce matin, aucun client ne peut payer. Pouvez-vous nous aider au plus vite ?</textarea>
+<button id="go">Exécuter</button>
+<p id="status" role="status"></p>
+<div class="out" id="o1" hidden><b>Tri</b><p id="tri"></p></div>
+<div class="out" id="o2" hidden><b>Réponse rédigée</b><p id="rep"></p><button id="copy">Copier</button></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const NODES=['n1','n2','n3','n4','n5'],ALL=[...NODES,'e1','e2','e3','e4'];
+const set=(id,c)=>{const e=$(id);e.classList.remove('run','ok','err','skip');if(c)e.classList.add(c)};
+const say=(t,bad)=>{$('status').textContent=t;$('status').classList.toggle('bad',!!bad)};
+// À MODIFIER : l'adresse de ton Worker Cloudflare
+const API='https://tri-messages.TON-COMPTE.workers.dev';
+
+
+function showTri(t){$('tri').textContent=`${t.urgent?'Urgent':'Non urgent'} · ${t.categorie}\n${t.raison}`;$('o1').hidden=false}
+function paint(t,done){
+  ['n1','e1','n2','e2','n3',t.urgent?'e3':'e4'].forEach(i=>set(i,'ok'));
+  (t.urgent?['e4','n5']:['e3','n4']).forEach(i=>set(i,'skip'));
+  set(t.urgent?'n4':'n5',done?'ok':'run');
+}
+async function run(){
+  const m=$('msg').value.trim();
+  if(!m){say('Écris d’abord un message.',true);$('msg').focus();return}
+  $('go').disabled=true;ALL.forEach(i=>set(i));$('o1').hidden=$('o2').hidden=true;
+  let cur='n1',fini=false;
+  try{
+    if(API.includes('TON-COMPTE'))throw new Error('Adresse du Worker à renseigner dans index.html (constante API).');
+    set('n1','ok');set('e1','ok');cur='n2';set('n2','run');say('L’agent de tri lit le message…');
+    let res;
+    try{res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})})}
+    catch{throw new Error('Serveur injoignable. Vérifie l’adresse du Worker et les adresses autorisées.')}
+    if(!res.ok){const d=await res.json().catch(()=>null);throw new Error(d?.erreur||`Erreur du serveur (${res.status}).`)}
+    const etape=l=>{
+      const d=JSON.parse(l);
+      if(d.etape==='erreur')throw new Error(d.erreur);
+      if(d.etape==='tri'){showTri(d);paint(d,false);cur=d.urgent?'n4':'n5';say(d.urgent?'L’agent urgence rédige…':'L’agent réponse rédige…')}
+      if(d.etape==='reponse'){$('rep').textContent=d.texte;$('o2').hidden=false;set(cur,'ok');say('Terminé.');fini=true}
+    };
+    const lire=res.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){
+      const{done,value}=await lire.read();if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lignes=buf.split('\n');buf=lignes.pop();
+      lignes.filter(Boolean).forEach(etape);
+    }
+    if(!fini)throw new Error('Connexion interrompue. Relance le flow.');
+  }catch(e){set(cur,'err');say(e.message||'L’exécution a échoué. Réessaie.',true)}
+  $('go').disabled=false;
+}
+$('go').onclick=run;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('rep').textContent);say('Réponse copiée.')}catch{say('Copie refusée : sélectionne le texte à la main.',true)}};
+
+}
+</script>
+</body>
+</html>

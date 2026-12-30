@@ -1,0 +1,14 @@
+{
+  "name": "tri-messages",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "vars": {
+    // Les adresses de tes sites, séparées par des virgules, sans chemin ni / final.
+    "ALLOWED_ORIGINS": "https://wsers657.github.io",
+    "OPENAI_MODEL": "gpt-6-luna"
+  },
+  "ratelimits": [
+    { "name": "LIMITE_VISITEUR", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMITE_TOTALE", "namespace_id": "4102", "simple": { "limit": 30, "period": 60 } }
+  ]
+}
